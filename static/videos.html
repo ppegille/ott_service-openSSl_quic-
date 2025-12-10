@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HOFLIX - Videos</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <a href="/videos" class="logo">HOFLIX</a>
+        </div>
+        <div class="nav-actions">
+            <span id="user-info" class="user-info"></span>
+            <button id="logout-btn" class="btn-logout">Logout</button>
+        </div>
+    </nav>
+
+    <main class="content">
+        <!-- Recommendations Section -->
+        <section id="recommendations" class="section recommendations">
+            <!-- Dynamically populated -->
+        </section>
+
+        <!-- All Videos Section -->
+        <section class="section all-videos">
+            <h2 class="section-title">All Videos</h2>
+            <div id="videos-grid" class="videos-grid">
+                <!-- Dynamically populated -->
+            </div>
+        </section>
+    </main>
+
+    <script src="/js/videos.js"></script>
+</body>
+</html>

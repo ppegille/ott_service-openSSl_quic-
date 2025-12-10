@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HOFLIX - Player</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        /* Custom Video Player Controls */
+        .custom-controls {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(transparent, rgba(0,0,0,0.9));
+            padding: 20px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .video-wrapper:hover .custom-controls,
+        .video-wrapper.controls-visible .custom-controls {
+            opacity: 1;
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            width: 100%;
+            height: 5px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 3px;
+            cursor: pointer;
+            margin-bottom: 15px;
+            position: relative;
+        }
+
+        .progress-container:hover {
+            height: 8px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: var(--accent-primary, #e50914);
+            border-radius: 3px;
+            position: relative;
+            transition: width 0.1s linear;
+            z-index: 2;  /* FIX: Ensure progress bar is above buffered bar */
+        }
+
+        .progress-bar::after {
+            content: '';
+            position: absolute;
+            right: -6px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 12px;
+            height: 12px;
+            background: var(--accent-primary, #e50914);
+            border-radius: 50%;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .progress-container:hover .progress-bar::after {
+            opacity: 1;
+        }
+
+        .buffered-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            background: rgba(255,255,255,0.4);
+            border-radius: 3px;
+            pointer-events: none;
+            z-index: 1;  /* FIX: Behind progress bar but above background */
+        }
+
+        /* Time tooltip on hover */
+        .time-tooltip {
+            position: absolute;
+            bottom: 20px;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            transform: translateX(-50%);
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .progress-container:hover .time-tooltip {
+            opacity: 1;
+        }
+
+        /* Control Buttons */
+        .controls-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .controls-left,
+        .controls-right {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .control-btn {
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 4px;
+            transition: background 0.2s, transform 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .control-btn:hover {
+            background: rgba(255,255,255,0.1);
+            transform: scale(1.1);
+        }
+
+        /* ACCESSIBILITY FIX: Add visible focus indicator for keyboard navigation */
+        .control-btn:focus-visible {
+            outline: 2px solid var(--accent-primary, #e50914);
+            outline-offset: 2px;
+        }
+
+        .control-btn svg {
+            width: 24px;
+            height: 24px;
+            fill: currentColor;
+        }
+
+        /* Volume Control */
+        .volume-control {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .volume-slider {
+            width: 0;
+            opacity: 0;
+            transition: width 0.2s, opacity 0.2s;
+        }
+
+        .volume-control:hover .volume-slider {
+            width: 80px;
+            opacity: 1;
+        }
+
+        .volume-slider input {
+            width: 100%;
+            height: 4px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(255,255,255,0.3);
+            border-radius: 2px;
+            outline: none;
+        }
+
+        .volume-slider input::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 12px;
+            height: 12px;
+            background: white;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        /* FIX: Firefox volume slider thumb */
+        .volume-slider input::-moz-range-thumb {
+            width: 12px;
+            height: 12px;
+            background: white;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+        }
+
+        .volume-slider input::-moz-range-track {
+            background: rgba(255,255,255,0.3);
+            border-radius: 2px;
+            height: 4px;
+        }
+
+        /* Time Display */
+        .time-display {
+            color: white;
+            font-size: 14px;
+            font-family: monospace;
+        }
+
+        /* Hide native controls when custom controls are present */
+        .video-player::-webkit-media-controls {
+            display: none !important;
+        }
+
+        /* Fullscreen styles */
+        .video-wrapper:fullscreen {
+            width: 100%;
+            height: 100%;
+            max-width: none;
+        }
+
+        .video-wrapper:fullscreen .video-player {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Seeking indicator */
+        .seeking-indicator {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 48px;
+            color: white;
+            opacity: 0;
+            transition: opacity 0.2s;
+            pointer-events: none;
+        }
+
+        .seeking-indicator.show {
+            opacity: 1;
+        }
+
+        /* QUIC/HTTP indicator */
+        .stream-indicator {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .video-wrapper:hover .stream-indicator {
+            opacity: 1;
+        }
+
+        .stream-indicator.quic {
+            color: #46d369;
+        }
+
+        .stream-indicator.http {
+            color: #f5c518;
+        }
+    </style>
+</head>
+<body class="player-page">
+    <nav class="navbar navbar-player">
+        <div class="nav-brand">
+            <a href="/videos.html" class="back-btn">&larr; Back</a>
+        </div>
+        <div class="video-title-container">
+            <h1 id="video-title" class="video-title">Loading...</h1>
+        </div>
+    </nav>
+
+    <main class="player-container">
+        <div class="video-wrapper" id="video-wrapper">
+            <video id="video-player" class="video-player" playsinline preload="metadata">
+                Your browser does not support the video tag.
+            </video>
+
+            <div id="loading-overlay" class="loading-overlay">
+                <div class="spinner"></div>
+                <p>Loading video...</p>
+            </div>
+
+            <!-- Stream type indicator -->
+            <div id="stream-indicator" class="stream-indicator http">HTTP</div>
+
+            <!-- Seeking indicator -->
+            <div id="seeking-indicator" class="seeking-indicator"></div>
+
+            <!-- Custom Controls -->
+            <div class="custom-controls" id="custom-controls">
+                <!-- Progress Bar -->
+                <div class="progress-container" id="progress-container">
+                    <div class="buffered-bar" id="buffered-bar"></div>
+                    <div class="progress-bar" id="progress-bar"></div>
+                    <div class="time-tooltip" id="time-tooltip">0:00</div>
+                </div>
+
+                <div class="controls-row">
+                    <div class="controls-left">
+                        <!-- Play/Pause -->
+                        <button class="control-btn" id="play-pause-btn" title="Play/Pause (Space)">
+                            <svg id="play-icon" viewBox="0 0 24 24">
+                                <path d="M8 5v14l11-7z"/>
+                            </svg>
+                            <svg id="pause-icon" viewBox="0 0 24 24" style="display:none">
+                                <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+                            </svg>
+                        </button>
+
+                        <!-- Rewind 10s -->
+                        <button class="control-btn" id="rewind-btn" title="Rewind 10s (J)">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/>
+                                <text x="12" y="15" font-size="6" text-anchor="middle" fill="currentColor">10</text>
+                            </svg>
+                        </button>
+
+                        <!-- Forward 10s -->
+                        <button class="control-btn" id="forward-btn" title="Forward 10s (L)">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M12 5V1l5 5-5 5V7c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6h2c0 4.42-3.58 8-8 8s-8-3.58-8-8 3.58-8 8-8z"/>
+                                <text x="12" y="15" font-size="6" text-anchor="middle" fill="currentColor">10</text>
+                            </svg>
+                        </button>
+
+                        <!-- Volume -->
+                        <div class="volume-control">
+                            <button class="control-btn" id="volume-btn" title="Mute (M)">
+                                <svg id="volume-high-icon" viewBox="0 0 24 24">
+                                    <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+                                </svg>
+                                <svg id="volume-mute-icon" viewBox="0 0 24 24" style="display:none">
+                                    <path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>
+                                </svg>
+                            </button>
+                            <div class="volume-slider">
+                                <input type="range" id="volume-slider" min="0" max="1" step="0.1" value="1">
+                            </div>
+                        </div>
+
+                        <!-- Time Display -->
+                        <div class="time-display">
+                            <span id="current-time">0:00</span> / <span id="total-time">0:00</span>
+                        </div>
+                    </div>
+
+                    <div class="controls-right">
+                        <!-- Fullscreen -->
+                        <button class="control-btn" id="fullscreen-btn" title="Fullscreen (F)">
+                            <svg id="fullscreen-enter-icon" viewBox="0 0 24 24">
+                                <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/>
+                            </svg>
+                            <svg id="fullscreen-exit-icon" viewBox="0 0 24 24" style="display:none">
+                                <path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Resume Modal -->
+    <div id="resume-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <h2>Resume Watching?</h2>
+            <p id="resume-info">You were at <span id="resume-time">0:00</span> (<span id="resume-percent">0%</span> complete)</p>
+            <div class="modal-actions">
+                <button id="resume-btn" class="btn btn-primary">Resume</button>
+                <button id="restart-btn" class="btn btn-secondary">Start from Beginning</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/player.js"></script>
+</body>
+</html>

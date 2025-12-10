@@ -1,0 +1,62 @@
+{
+  "server": {
+    "port": 8443,
+    "host": "0.0.0.0",
+    "worker_threads": 10
+  },
+  "nginx": {
+    "api_port": 443,
+    "api_host": "127.0.0.1"
+  },
+  "fastcgi": {
+    "port": 9000,
+    "host": "127.0.0.1"
+  },
+  "database": {
+    "path": "./data/hoflix.db"
+  },
+  "ssl": {
+    "cert": "./certs/cert.pem",
+    "key": "./certs/key.pem"
+  },
+  "paths": {
+    "static": "./static",
+    "videos": "./videos",
+    "thumbnails": "./thumbnails"
+  },
+  "session": {
+    "timeout_minutes": 30,
+    "cookie_name": "session_id",
+    "secure": true,
+    "http_only": true,
+    "same_site": "Strict"
+  },
+  "security": {
+    "max_login_attempts": 5,
+    "lockout_minutes": 5,
+    "argon2": {
+      "memory_cost": 65536,
+      "time_cost": 3,
+      "parallelism": 4,
+      "hash_length": 32,
+      "salt_length": 16
+    }
+  },
+  "media": {
+    "thumbnail_width": 320,
+    "thumbnail_position_percent": 10,
+    "auto_faststart": true,
+    "supported_formats": ["mp4"]
+  },
+  "log": {
+    "level": "INFO",
+    "path": "./logs/hoflix.log",
+    "max_size_mb": 10,
+    "backup_count": 5
+  },
+  "streaming": {
+    "chunk_size": 1048576,
+    "buffer_size": 4194304,
+    "progress_save_interval_seconds": 30
+  }
+}

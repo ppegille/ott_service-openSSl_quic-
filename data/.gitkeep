@@ -1,0 +1,2 @@
+# This file preserves the data directory in git
+# The SQLite database (hoflix.db) will be created here

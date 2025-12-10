@@ -1,0 +1,62 @@
+# Build artifacts
+*.o
+*.a
+*.so
+*.exe
+backend/hoflix_api
+hoflix_api
+quic_server/bin/
+quic_server/obj/
+
+# Dependencies (too large for git)
+boringssl/
+lsquic/
+
+# Data files
+data/*.db
+data/*.db-wal
+data/*.db-shm
+
+# Video files (too large)
+videos/*.mp4
+videos/*.mkv
+videos/*.mov
+videos/*.webm
+
+# Generated thumbnails
+thumbnails/*.jpg
+thumbnails/*.png
+
+# Certificates (security)
+certs/
+quic_server/certs/*.pem
+*.pem
+*.crt
+*.key
+
+# IDE and editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+nul
+
+# Logs
+*.log
+/tmp/
+
+# Claude specific
+.claude/
+
+# Temporary files
+*.tmp
+*.bak
+*_current.conf
+
+# Config with absolute paths
+nginx.conf
